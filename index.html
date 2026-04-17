@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جامعة برج العرب التكنولوجية - النظام المتكامل</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #0f2b3d, #1b4f6e);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .login-container, .dashboard-container, .admin-full-container, .lms-container {
+            background: white;
+            border-radius: 2rem;
+            padding: 2rem;
+            max-width: 500px;
+            width: 100%;
+            margin: 0 auto;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.2);
+        }
+        .dashboard-container, .admin-full-container, .lms-container {
+            max-width: 1400px;
+        }
+        h2 { color: #1e2a3e; margin-bottom: 1.5rem; font-weight: 800; }
+        .input-group { margin-bottom: 1.2rem; }
+        label { display: block; margin-bottom: 0.4rem; font-weight: 600; }
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 1rem;
+            font-size: 1rem;
+            font-family: 'Cairo', sans-serif;
+        }
+        textarea { resize: vertical; }
+        input:focus { border-color: #2c7da0; outline: none; }
+        button {
+            background: #2c7da0;
+            color: white;
+            border: none;
+            padding: 12px;
+            width: 100%;
+            border-radius: 1rem;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 10px;
+        }
+        button:hover { background: #1f5e6e; }
+        .error { background: #fee2e2; color: #dc2626; padding: 10px; border-radius: 1rem; margin-top: 1rem; text-align: center; }
+        .logout-btn { background: #dc2626; width: auto; padding: 8px 20px; display: inline-block; }
+        .stats-grid { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 2rem; }
+        .stat-card { background: #f1f5f9; padding: 1rem; border-radius: 1rem; flex: 1; text-align: center; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 1rem; overflow: hidden; margin-top: 1rem; }
+        th, td { padding: 12px; text-align: right; border-bottom: 1px solid #e2e8f0; }
+        th { background: #2c7da0; color: white; }
+        .nav-buttons { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .small-btn { background: #475569; padding: 8px 16px; width: auto; margin-top: 0; }
+        .delete-btn { background: #dc2626; padding: 5px 10px; width: auto; font-size: 0.8rem; margin: 0 5px; }
+        .edit-btn { background: #f59e0b; padding: 5px 10px; width: auto; font-size: 0.8rem; margin: 0 5px; }
+        .admin-full-container, .lms-container { background: #f8fafc; }
+        .portal-card { background: white; border-radius: 1.5rem; padding: 1.5rem; margin-bottom: 1.5rem; border-right: 5px solid #2c7da0; }
+        .course-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 1.5rem; }
+        .course-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1.5rem; border-radius: 1.5rem; cursor: pointer; transition: transform 0.2s; }
+        .course-card:hover { transform: translateY(-5px); }
+        .lecture-item { background: #f1f5f9; padding: 1rem; border-radius: 1rem; margin-bottom: 1rem; }
+        .online-lecture-box { background: #e0f2fe; padding: 1rem; border-radius: 1rem; margin-top: 1rem; }
+        .code-display { font-family: monospace; font-size: 2rem; background: #1e293b; color: #4ade80; padding: 10px; border-radius: 1rem; text-align: center; letter-spacing: 5px; }
+        .file-preview { background: #eef2ff; padding: 10px; border-radius: 0.5rem; margin-top: 10px; }
+        .file-preview a { color: #2c7da0; text-decoration: none; }
+        .welcome-header { background: linear-gradient(135deg, #2c7da0, #1f5e6e); color: white; padding: 2rem; border-radius: 1.5rem; margin-bottom: 2rem; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+    // ---------------------- قاعدة البيانات ----------------------
+    let departments = ["تكنولوجيا المعلومات", "سكة حديد", "غزل ونسيج", "صناعات دوائية"];
+    
+    // المواد الدراسية
+    let lmsCourses = [
+        { id: 1, name: "رياضيات" },
+        { id: 2, name: "برمجة" },
+        { id: 3, name: "قواعد بيانات" },
+        { id: 4, name: "شبكات" },
+        { id: 5, name: "ذكاء اصطناعي" },
+        { id: 6, name: "أمن معلومات" }
+    ];
+    
+    // هيكل المحاضرات والسكشنات (كل مادة فيها array من المحاضرات والسكشنات)
+    let lecturesList = [];    // { id, courseId, week, title, videoUrl, pdfUrl, description }
+    let sectionsList = [];    // { id, courseId, week, title, content, fileUrl }
+    
+    let nextLectureId = 1;
+    let nextSectionId = 1;
+    
+    // المستخدمين
+    let studentsList = [];
+    let doctorsList = [];
+    let assistantsList = [];
+    let usersDB = { "ADMIN": { password: "admin123", role: "admin", name: "مدير النظام" } };
+    
+    // سجل الحضور الأونلاين
+    let onlineAttendanceLog = [];
+    let currentLiveCode = Math.random().toString(36).substring(2,8).toUpperCase();
+    
+    // بيانات أولية
+    function initData() {
+        studentsList = [
+            { id: "2024001", name: "أحمد علي", level: "أولى", dept: "تكنولوجيا المعلومات", attendance: "85%", grades: "85" },
+            { id: "2024002", name: "سارة محمد", level: "ثانية", dept: "سكة حديد", attendance: "92%", grades: "90" },
+            { id: "2024003", name: "عمر وائل", level: "ثالثة", dept: "غزل ونسيج", attendance: "78%", grades: "76" }
+        ];
+        doctorsList = [
+            { id: "DR001", password: "drpass", name: "د. خالد حسن", dept: "تكنولوجيا المعلومات" },
+            { id: "DR002", password: "drpass", name: "د. منى سامي", dept: "سكة حديد" }
+        ];
+        assistantsList = [
+            { id: "AS001", password: "aspass", name: "م. أحمد محمود", dept: "تكنولوجيا المعلومات", supervisor: "د. خالد حسن" },
+            { id: "AS002", password: "aspass", name: "م. نورهان علي", dept: "سكة حديد", supervisor: "د. منى سامي" }
+        ];
+        
+        // محاضرات وسكشنات نموذجية
+        lecturesList = [
+            { id: nextLectureId++, courseId: 1, week: 1, title: "مقدمة في الرياضيات", videoUrl: "", pdfUrl: "", description: "أساسيات الرياضيات للمهندسين" },
+            { id: nextLectureId++, courseId: 2, week: 1, title: "مقدمة في البرمجة", videoUrl: "", pdfUrl: "", description: "أساسيات لغة البرمجة" }
+        ];
+        sectionsList = [
+            { id: nextSectionId++, courseId: 1, week: 1, title: "تمارين الرياضيات", content: "حل تمارين الأسبوع الأول", fileUrl: "" },
+            { id: nextSectionId++, courseId: 2, week: 1, title: "تدريب عملي برمجة", content: "كتابة أول برنامج", fileUrl: "" }
+        ];
+        
+        rebuildUsersDB();
+    }
+    
+    function rebuildUsersDB() {
+        usersDB = { "ADMIN": { password: "admin123", role: "admin", name: "مدير النظام" } };
+        studentsList.forEach(s => { usersDB[s.id] = { role: "student", name: s.name, requiresName: true }; });
+        doctorsList.forEach(d => { usersDB[d.id] = { password: d.password, role: "doctor", name: d.name }; });
+        assistantsList.forEach(a => { usersDB[a.id] = { password: a.password, role: "assistant", name: a.name }; });
+        saveToLocalStorage();
+    }
+    
+    function saveToLocalStorage() {
+        localStorage.setItem("studentsList", JSON.stringify(studentsList));
+        localStorage.setItem("doctorsList", JSON.stringify(doctorsList));
+        localStorage.setItem("assistantsList", JSON.stringify(assistantsList));
+        localStorage.setItem("lmsCourses", JSON.stringify(lmsCourses));
+        localStorage.setItem("lecturesList", JSON.stringify(lecturesList));
+        localStorage.setItem("sectionsList", JSON.stringify(sectionsList));
+        localStorage.setItem("onlineAttendanceLog", JSON.stringify(onlineAttendanceLog));
+        localStorage.setItem("nextLectureId", nextLectureId);
+        localStorage.setItem("nextSectionId", nextSectionId);
+    }
+    
+    function loadFromLocalStorage() {
+        const savedStudents = localStorage.getItem("studentsList");
+        const savedDoctors = localStorage.getItem("doctorsList");
+        const savedAssistants = localStorage.getItem("assistantsList");
+        const savedCourses = localStorage.getItem("lmsCourses");
+        const savedLectures = localStorage.getItem("lecturesList");
+        const savedSections = localStorage.getItem("sectionsList");
+        const savedAttendance = localStorage.getItem("onlineAttendanceLog");
+        const savedNextLecture = localStorage.getItem("nextLectureId");
+        const savedNextSection = localStorage.getItem("nextSectionId");
+        
+        if(savedStudents) studentsList = JSON.parse(savedStudents);
+        if(savedDoctors) doctorsList = JSON.parse(savedDoctors);
+        if(savedAssistants) assistantsList = JSON.parse(savedAssistants);
+        if(savedCourses) lmsCourses = JSON.parse(savedCourses);
+        if(savedLectures) lecturesList = JSON.parse(savedLectures);
+        if(savedSections) sectionsList = JSON.parse(savedSections);
+        if(savedAttendance) onlineAttendanceLog = JSON.parse(savedAttendance);
+        if(savedNextLecture) nextLectureId = parseInt(savedNextLecture);
+        if(savedNextSection) nextSectionId = parseInt(savedNextSection);
+        
+        rebuildUsersDB();
+        if(studentsList.length === 0) initData();
+    }
+    
+    let currentUser = null;
+    
+    // دوال إدارة المحاضرات والسكشنات
+    function addLecture(courseId, week, title, videoUrl, pdfUrl, description) {
+        lecturesList.push({ id: nextLectureId++, courseId, week, title, videoUrl, pdfUrl, description });
+        saveToLocalStorage();
+        return true;
+    }
+    
+    function updateLecture(lectureId, title, videoUrl, pdfUrl, description) {
+        let lecture = lecturesList.find(l => l.id === lectureId);
+        if(lecture) {
+            lecture.title = title;
+            lecture.videoUrl = videoUrl;
+            lecture.pdfUrl = pdfUrl;
+            lecture.description = description;
+            saveToLocalStorage();
+            return true;
+        }
+        return false;
+    }
+    
+    function deleteLecture(lectureId) {
+        lecturesList = lecturesList.filter(l => l.id !== lectureId);
+        saveToLocalStorage();
+    }
+    
+    function addSection(courseId, week, title, content, fileUrl) {
+        sectionsList.push({ id: nextSectionId++, courseId, week, title, content, fileUrl });
+        saveToLocalStorage();
+        return true;
+    }
+    
+    function updateSection(sectionId, title, content, fileUrl) {
+        let section = sectionsList.find(s => s.id === sectionId);
+        if(section) {
+            section.title = title;
+            section.content = content;
+            section.fileUrl = fileUrl;
+            saveToLocalStorage();
+            return true;
+        }
+        return false;
+    }
+    
+    function deleteSection(sectionId) {
+        sectionsList = sectionsList.filter(s => s.id !== sectionId);
+        saveToLocalStorage();
+    }
+    
+    // دوال المستخدمين
+    function addStudent(id, name, level, dept) {
+        if(studentsList.find(s => s.id === id)) return false;
+        studentsList.push({ id, name, level, dept, attendance: "0%", grades: "0" });
+        rebuildUsersDB();
+        return true;
+    }
+    function updateStudent(id, newName, newLevel, newDept) {
+        let student = studentsList.find(s => s.id === id);
+        if(student) { student.name = newName; student.level = newLevel; student.dept = newDept; rebuildUsersDB(); return true; }
+        return false;
+    }
+    function deleteStudent(id) { studentsList = studentsList.filter(s => s.id !== id); rebuildUsersDB(); }
+    
+    function addDoctor(id, password, name, dept) {
+        if(doctorsList.find(d => d.id === id)) return false;
+        doctorsList.push({ id, password, name, dept });
+        rebuildUsersDB();
+        return true;
+    }
+    function updateDoctor(id, newName, newDept, newPassword) {
+        let doctor = doctorsList.find(d => d.id === id);
+        if(doctor) { doctor.name = newName; doctor.dept = newDept; if(newPassword) doctor.password = newPassword; rebuildUsersDB(); return true; }
+        return false;
+    }
+    function deleteDoctor(id) { doctorsList = doctorsList.filter(d => d.id !== id); rebuildUsersDB(); }
+    
+    function addAssistant(id, password, name, dept, supervisor) {
+        if(assistantsList.find(a => a.id === id)) return false;
+        assistantsList.push({ id, password, name, dept, supervisor });
+        rebuildUsersDB();
+        return true;
+    }
+    function updateAssistant(id, newName, newDept, newSupervisor, newPassword) {
+        let assistant = assistantsList.find(a => a.id === id);
+        if(assistant) { assistant.name = newName; assistant.dept = newDept; assistant.supervisor = newSupervisor; if(newPassword) assistant.password = newPassword; rebuildUsersDB(); return true; }
+        return false;
+    }
+    function deleteAssistant(id) { assistantsList = assistantsList.filter(a => a.id !== id); rebuildUsersDB(); }
+    
+    function updateCourseName(courseId, newName) {
+        let course = lmsCourses.find(c => c.id == courseId);
+        if(course) course.name = newName;
+        saveToLocalStorage();
+    }
+    
+    function logout() { currentUser = null; showLoginScreen(); }
+    
+    // شاشة الدخول
+    function showLoginScreen() {
+        document.getElementById("app").innerHTML = `
+            <div class="login-container">
+                <div style="text-align: center; margin-bottom: 1rem;">
+                    <i class="fas fa-university" style="font-size: 3rem; color: #2c7da0;"></i>
+                    <h2>جامعة برج العرب التكنولوجية</h2>
+                    <p>نظام إدارة متكامل - دخول موحد</p>
+                </div>
+                <div class="input-group">
+                    <label><i class="fas fa-id-card"></i> الرقم الأكاديمي / ID</label>
+                    <input type="text" id="loginId" placeholder="مثال: 2024001 أو DR001 أو ADMIN">
+                </div>
+                <div class="input-group" id="passwordGroup">
+                    <label><i class="fas fa-lock"></i> كلمة المرور</label>
+                    <input type="password" id="loginPassword" placeholder="كلمة المرور (للدكاترة والمعيدين)">
+                </div>
+                <div class="input-group" id="nameGroup" style="display: none;">
+                    <label><i class="fas fa-user"></i> الاسم كاملاً (للطلاب فقط)</label>
+                    <input type="text" id="loginName" placeholder="أدخل اسمك كاملاً كما هو مسجل">
+                </div>
+                <button id="loginBtn"><i class="fas fa-sign-in-alt"></i> دخول</button>
+                <div id="loginError" class="error" style="display: none;">بيانات الدخول غير صحيحة</div>
+            </div>
+        `;
+        
+        const idInput = document.getElementById("loginId");
+        idInput.addEventListener("input", function() {
+            const id = this.value.trim();
+            const user = usersDB[id];
+            const passwordGroup = document.getElementById("passwordGroup");
+            const nameGroup = document.getElementById("nameGroup");
+            if(user && user.requiresName) {
+                passwordGroup.style.display = "none";
+                nameGroup.style.display = "block";
+            } else {
+                passwordGroup.style.display = "block";
+                nameGroup.style.display = "none";
+            }
+        });
+        
+        document.getElementById("loginBtn").addEventListener("click", handleLogin);
+        document.getElementById("loginPassword")?.addEventListener("keypress", (e) => { if(e.key === "Enter") handleLogin(); });
+    }
+    
+    function handleLogin() {
+        const id = document.getElementById("loginId").value.trim();
+        const user = usersDB[id];
+        if(!user) { showError(); return; }
+        
+        if(user.requiresName) {
+            const name = document.getElementById("loginName")?.value.trim();
+            if(name !== user.name) { showError(); return; }
+            currentUser = { id, ...user };
+            showDashboard();
+        } else {
+            const password = document.getElementById("loginPassword")?.value.trim();
+            if(user.password === password) {
+                currentUser = { id, ...user };
+                showDashboard();
+            } else showError();
+        }
+    }
+    
+    function showError() {
+        const errorDiv = document.getElementById("loginError");
+        errorDiv.style.display = "block";
+        setTimeout(() => errorDiv.style.display = "none", 2000);
+    }
+    
+    function showDashboard() {
+        if(currentUser.role === "student") showStudentDashboard();
+        else if(currentUser.role === "doctor") showDoctorDashboard();
+        else if(currentUser.role === "assistant") showAssistantDashboard();
+        else if(currentUser.role === "admin") showAdminFullWebsite();
+    }
+    
+    // ---------------------- واجهة الطالب الجديدة ----------------------
+    function showStudentDashboard() {
+        const student = studentsList.find(s => s.id === currentUser.id);
+        document.getElementById("app").innerHTML = `
+            <div class="lms-container">
+                <div class="welcome-header">
+                    <i class="fas fa-user-graduate" style="font-size: 3rem;"></i>
+                    <h2>مرحباً ${student.name}</h2>
+                    <p>الرقم الأكاديمي: ${student.id} | الفرقة: ${student.level} | القسم: ${student.dept}</p>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card"><i class="fas fa-chart-line"></i><h3>${student.grades}%</h3><p>المعدل التراكمي</p></div>
+                    <div class="stat-card"><i class="fas fa-calendar-check"></i><h3>${student.attendance}</h3><p>نسبة الحضور</p></div>
+                    <div class="stat-card"><i class="fas fa-book"></i><h3>${lmsCourses.length}</h3><p>مواد مسجلة</p></div>
+                </div>
+                
+                <div class="nav-buttons">
+                    <button class="small-btn" id="showLMSBtn"><i class="fas fa-book-open"></i> المواد الدراسية</button>
+                    <button class="small-btn" id="showOnlineBtn"><i class="fas fa-video"></i> المحاضرات أونلاين</button>
+                    <button class="small-btn" id="showGradesBtn"><i class="fas fa-chart-simple"></i> درجاتي</button>
+                </div>
+                <div id="studentContent">
+                    ${renderCoursesGrid()}
+                </div>
+            </div>
+        `;
+        document.getElementById("logoutBtn")?.addEventListener("click", logout);
+        document.getElementById("showLMSBtn")?.addEventListener("click", () => {
+            document.getElementById("studentContent").innerHTML = renderCoursesGrid();
+        });
+        document.getElementById("showOnlineBtn")?.addEventListener("click", () => {
+            document.getElementById("studentContent").innerHTML = renderOnlineLecturePortal();
+        });
+        document.getElementById("showGradesBtn")?.addEventListener("click", () => {
+            document.getElementById("studentContent").innerHTML = renderGradesTable();
+        });
+    }
+    
+    function renderCoursesGrid() {
+        let html = `<h3><i class="fas fa-book-open"></i> المواد الدراسية</h3><div class="course-grid">`;
+        lmsCourses.forEach(course => {
+            html += `<div class="course-card" onclick="viewCourseMaterials(${course.id})">
+                        <i class="fas fa-book fa-2x"></i>
+                        <h3>${course.name}</h3>
+                        <p>${lecturesList.filter(l => l.courseId === course.id).length} محاضرة | ${sectionsList.filter(s => s.courseId === course.id).length} سكشن</p>
+                    </div>`;
+        });
+        html += `</div>`;
+        return html;
+    }
+    
+    window.viewCourseMaterials = function(courseId) {
+        const course = lmsCourses.find(c => c.id === courseId);
+        let courseLectures = lecturesList.filter(l => l.courseId === courseId).sort((a,b) => a.week - b.week);
+        let courseSections = sectionsList.filter(s => s.courseId === courseId).sort((a,b) => a.week - b.week);
+        
+        let html = `<div class="portal-card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3><i class="fas fa-book"></i> ${course.name}</h3>
+                <button class="small-btn" onclick="location.reload()">🔙 رجوع</button>
+            </div>
+        </div>`;
+        
+        html += `<h4><i class="fas fa-video"></i> المحاضرات</h4>`;
+        if(courseLectures.length === 0) html += `<p>لا توجد محاضرات مضافة بعد</p>`;
+        courseLectures.forEach(lecture => {
+            html += `<div class="lecture-item">
+                <h4>📖 الأسبوع ${lecture.week}: ${lecture.title}</h4>
+                <p>${lecture.description || ""}</p>`;
+            if(lecture.videoUrl) html += `<div class="file-preview"><i class="fas fa-video"></i> <a href="${lecture.videoUrl}" target="_blank">مشاهدة الفيديو</a></div>`;
+            if(lecture.pdfUrl) html += `<div class="file-preview"><i class="fas fa-file-pdf"></i> <a href="${lecture.pdfUrl}" target="_blank">تحميل PDF المحاضرة</a></div>`;
+            html += `</div>`;
+        });
+        
+        html += `<h4><i class="fas fa-users"></i> السكشنات</h4>`;
+        if(courseSections.length === 0) html += `<p>لا توجد سكشنات مضافة بعد</p>`;
+        courseSections.forEach(section => {
+            html += `<div class="lecture-item">
+                <h4>📝 الأسبوع ${section.week}: ${section.title}</h4>
+                <p>${section.content || ""}</p>`;
+            if(section.fileUrl) html += `<div class="file-preview"><i class="fas fa-file-alt"></i> <a href="${section.fileUrl}" target="_blank">فتح ملف السكشن</a></div>`;
+            html += `</div>`;
+        });
+        
+        document.getElementById("studentContent").innerHTML = html;
+    };
+    
+    function renderGradesTable() {
+        const student = studentsList.find(s => s.id === currentUser.id);
+        return `
+            <div class="portal-card">
+                <h3><i class="fas fa-chart-line"></i> درجاتي الدراسية</h3>
+                <table>
+                    <tr><th>المادة</th><th>الدرجة</th><th>الحالة</th></tr>
+                    ${lmsCourses.map(course => `<tr><td>${course.name}</td><td>${Math.floor(Math.random() * 30) + 70}%</td><td>✅ ناجح</td></tr>`).join('')}
+                </table>
+                <p style="margin-top: 1rem;"><strong>المعدل التراكمي:</strong> ${student.grades}%</p>
+            </div>
+        `;
+    }
+    
+    // بوابة المحاضرات أونلاين مع الحضور الذكي
+    function renderOnlineLecturePortal() {
+        return `
+            <div class="portal-card">
+                <h3><i class="fas fa-video"></i> المحاضرات المباشرة - أونلاين</h3>
+                <div class="online-lecture-box">
+                    <h4>📡 المحاضرة الحية</h4>
+                    <p>انضم إلى المحاضرة المباشرة الآن</p>
+                    <button class="small-btn" onclick="joinOnlineLecture()"><i class="fas fa-play"></i> Join Lecture</button>
+                </div>
+                <div class="online-lecture-box" style="background:#fef9e6;">
+                    <h4>🔐 تسجيل الحضور الذكي</h4>
+                    <p>كود الحضور الحالي:</p>
+                    <div class="code-display">${currentLiveCode}</div>
+                    <input type="text" id="attendanceCodeInput" placeholder="أدخل كود الحضور" style="margin-top: 10px;">
+                    <button class="small-btn" onclick="submitAttendance()"><i class="fas fa-check"></i> تسجيل حضور</button>
+                    <div id="attendanceMsg" style="margin-top: 10px;"></div>
+                </div>
+                <div class="online-lecture-box">
+                    <h4>📊 سجل حضوري</h4>
+                    ${onlineAttendanceLog.filter(log => log.studentId === currentUser.id).length === 0 ? "<p>لا يوجد سجل حضور بعد</p>" : 
+                        `<ul>${onlineAttendanceLog.filter(log => log.studentId === currentUser.id).map(log => `<li>${log.date} - ${log.time} - ${log.status}</li>`).join('')}</ul>`}
+                </div>
+            </div>
+        `;
+    }
+    
+    window.joinOnlineLecture = function() {
+        const now = new Date();
+        alert(`✅ تم الانضمام إلى المحاضرة المباشرة\nالوقت: ${now.toLocaleTimeString()}\nيرجى إدخال كود الحضور من الدكتور لتأكيد حضورك`);
+    };
+    
+    window.submitAttendance = function() {
+        const code = document.getElementById("attendanceCodeInput")?.value.trim().toUpperCase();
+        if(code === currentLiveCode) {
+            const now = new Date();
+            const student = studentsList.find(s => s.id === currentUser.id);
+            onlineAttendanceLog.push({
+                studentId: currentUser.id,
+                studentName: student?.name || currentUser.name,
+                date: now.toLocaleDateString(),
+                time: now.toLocaleTimeString(),
+                status: "✅ حاضر (موثق بالكود)"
+            });
+            saveToLocalStorage();
+            document.getElementById("attendanceMsg").innerHTML = "<span style='color:green;'>✅ تم تسجيل حضورك بنجاح!</span>";
+            document.getElementById("attendanceCodeInput").value = "";
+            renderOnlineLecturePortal();
+            document.getElementById("studentContent").innerHTML = renderOnlineLecturePortal();
+            // إعادة ربط الأحداث
+            setTimeout(() => {
+                window.joinOnlineLecture = joinOnlineLecture;
+                window.submitAttendance = submitAttendance;
+            }, 100);
+        } else {
+            document.getElementById("attendanceMsg").innerHTML = "<span style='color:red;'>❌ كود الحضور غير صحيح! الرجاء المحاولة مرة أخرى</span>";
+        }
+    };
+    
+    // دوctors dashboard
+    function showDoctorDashboard() {
+        const doctor = doctorsList.find(d => d.id === currentUser.id);
+        document.getElementById("app").innerHTML = `
+            <div class="dashboard-container">
+                <div style="display: flex; justify-content: space-between; flex-wrap: wrap;">
+                    <h2><i class="fas fa-chalkboard-user"></i> مرحباً ${doctor.name} (دكتور)</h2>
+                    <button class="logout-btn" id="logoutBtn">تسجيل خروج</button>
+                </div>
+                <div class="nav-buttons">
+                    <button class="small-btn" id="generateCodeBtn"><i class="fas fa-key"></i> إنشاء كود حضور جديد</button>
+                </div>
+                <div class="portal-card">
+                    <p>كود الحضور الحالي: <strong id="currentCodeDisplay" style="font-size:1.5rem;">${currentLiveCode}</strong></p>
+                </div>
+                <div class="portal-card">
+                    <h3>📊 سجل حضور الطلاب</h3>
+                    <table><th>الطالب</th><th>التاريخ</th><th>الوقت</th><th>الحالة</th></tr>
+                    ${onlineAttendanceLog.map(log => `<tr><td>${log.studentName}</td><td>${log.date}</td><td>${log.time}</td><td>${log.status}</td></tr>`).join('')}
+                    </table>
+                </div>
+            </div>
+        `;
+        document.getElementById("logoutBtn").addEventListener("click", logout);
+        document.getElementById("generateCodeBtn").addEventListener("click", () => {
+            currentLiveCode = Math.random().toString(36).substring(2,8).toUpperCase();
+            document.getElementById("currentCodeDisplay").innerText = currentLiveCode;
+            alert(`تم إنشاء كود جديد: ${currentLiveCode}`);
+        });
+    }
+    
+    function showAssistantDashboard() {
+        const assistant = assistantsList.find(a => a.id === currentUser.id);
+        document.getElementById("app").innerHTML = `
+            <div class="dashboard-container">
+                <div style="display: flex; justify-content: space-between;">
+                    <h2><i class="fas fa-chalkboard"></i> مرحباً ${assistant.name} (معيد)</h2>
+                    <button class="logout-btn" id="logoutBtn">تسجيل خروج</button>
+                </div>
+                <p>لوحة تحكم المعيدين - متابعة التوتوريال والطلاب</p>
+            </div>
+        `;
+        document.getElementById("logoutBtn").addEventListener("click", logout);
+    }
+    
+    // ---------------------- ADMIN الكامل ----------------------
+    function showAdminFullWebsite() {
+        document.getElementById("app").innerHTML = `
+            <div class="admin-full-container">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                    <h2><i class="fas fa-crown"></i> لوحة التحكم الشاملة - مدير النظام</h2>
+                    <button class="logout-btn" id="logoutBtn">تسجيل خروج</button>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card"><i class="fas fa-users"></i><h3>${studentsList.length}</h3><p>الطلاب</p></div>
+                    <div class="stat-card"><i class="fas fa-chalkboard-user"></i><h3>${doctorsList.length}</h3><p>الدكاترة</p></div>
+                    <div class="stat-card"><i class="fas fa-user-graduate"></i><h3>${assistantsList.length}</h3><p>المعيدين</p></div>
+                    <div class="stat-card"><i class="fas fa-video"></i><h3>${lecturesList.length}</h3><p>محاضرات</p></div>
+                    <div class="stat-card"><i class="fas fa-users"></i><h3>${sectionsList.length}</h3><p>سكشنات</p></div>
+                </div>
+                <div class="nav-buttons">
+                    <button class="small-btn" id="showStudentsPanel">👨‍🎓 الطلاب</button>
+                    <button class="small-btn" id="showDoctorsPanel">👨‍🏫 الدكاترة</button>
+                    <button class="small-btn" id="showAssistantsPanel">👨‍🔬 المعيدين</button>
+                    <button class="small-btn" id="showCoursesPanel">📚 المواد</button>
+                    <button class="small-btn" id="showLecturesPanel">🎥 محاضرات</button>
+                    <button class="small-btn" id="showSectionsPanel">📝 سكشنات</button>
+                </div>
+                <div id="adminPanelContent"></div>
+            </div>
+        `;
+        document.getElementById("logoutBtn").addEventListener("click", logout);
+        document.getElementById("showStudentsPanel").addEventListener("click", () => renderStudentsManagement());
+        document.getElementById("showDoctorsPanel").addEventListener("click", () => renderDoctorsManagement());
+        document.getElementById("showAssistantsPanel").addEventListener("click", () => renderAssistantsManagement());
+        document.getElementById("showCoursesPanel").addEventListener("click", () => renderCoursesManagement());
+        document.getElementById("showLecturesPanel").addEventListener("click", () => renderLecturesManagement());
+        document.getElementById("showSectionsPanel").addEventListener("click", () => renderSectionsManagement());
+        renderStudentsManagement();
+    }
+    
+    function renderStudentsManagement() {
+        let html = `<div class="portal-card"><h3>➕ إضافة طالب جديد</h3>
+            <input type="text" id="newStudentId" placeholder="ID الطالب" style="margin-bottom:10px;">
+            <input type="text" id="newStudentName" placeholder="الاسم الكامل" style="margin-bottom:10px;">
+            <select id="newStudentLevel"><option>أولى</option><option>ثانية</option><option>ثالثة</option><option>رابعة</option></select>
+            <select id="newStudentDept">${departments.map(d => `<option>${d}</option>`).join('')}</select>
+            <button id="addStudentBtn">➕ إضافة</button></div>
+            <h3>📋 الطلاب الحاليين</h3> <table><tr><th>ID</th><th>الاسم</th><th>الفرقة</th><th>القسم</th><th>تعديل</th><th>حذف</th></tr>`;
+        studentsList.forEach(s => {
+            html += `<tr><td>${s.id}</td><td>${s.name}</td><td>${s.level}</td><td>${s.dept}</td>
+            <td><button class="edit-btn" onclick="editStudent('${s.id}')">✏️ تعديل</button></td>
+            <td><button class="delete-btn" onclick="deleteStudentById('${s.id}')">🗑 حذف</button></td></tr>`;
+        });
+        html += `</table>`;
+        document.getElementById("adminPanelContent").innerHTML = html;
+        document.getElementById("addStudentBtn")?.addEventListener("click", () => {
+            let id = document.getElementById("newStudentId").value;
+            let name = document.getElementById("newStudentName").value;
+            let level = document.getElementById("newStudentLevel").value;
+            let dept = document.getElementById("newStudentDept").value;
+            if(addStudent(id, name, level, dept)) { alert("تم الإضافة"); renderStudentsManagement(); }
+            else alert("ID موجود");
+        });
+    }
+    
+    function renderDoctorsManagement() {
+        let html = `<div class="portal-card"><h3>➕ إضافة دكتور جديد</h3>
+            <input type="text" id="newDoctorId" placeholder="ID الدكتور"><input type="text" id="newDoctorPass" placeholder="كلمة المرور">
+            <input type="text" id="newDoctorName" placeholder="الاسم"><select id="newDoctorDept">${departments.map(d => `<option>${d}</option>`).join('')}</select>
+            <button id="addDoctorBtn">➕ إضافة</button></div><h3>📋 الدكاترة</h3><table><tr><th>ID</th><th>الاسم</th><th>القسم</th><th>تعديل</th><th>حذف</th></tr>`;
+        doctorsList.forEach(d => {
+            html += `<tr><td>${d.id}</td><td>${d.name}</td><td>${d.dept}</td>
+            <td><button class="edit-btn" onclick="editDoctor('${d.id}')">✏️ تعديل</button></td>
+            <td><button class="delete-btn" onclick="deleteDoctorById('${d.id}')">🗑 حذف</button></td></tr>`;
+        });
+        html += `</table>`;
+        document.getElementById("adminPanelContent").innerHTML = html;
+        document.getElementById("addDoctorBtn")?.addEventListener("click", () => {
+            let id = document.getElementById("newDoctorId").value;
+            let pass = document.getElementById("newDoctorPass").value;
+            let name = document.getElementById("newDoctorName").value;
+            let dept = document.getElementById("newDoctorDept").value;
+            if(addDoctor(id, pass, name, dept)) { alert("تم"); renderDoctorsManagement(); }
+            else alert("موجود");
+        });
+    }
+    
+    function renderAssistantsManagement() {
+        let html = `<div class="portal-card"><h3>➕ إضافة معيد جديد</h3>
+            <input type="text" id="newAssistantId" placeholder="ID المعيد"><input type="text" id="newAssistantPass" placeholder="كلمة المرور">
+            <input type="text" id="newAssistantName" placeholder="الاسم"><select id="newAssistantDept">${departments.map(d => `<option>${d}</option>`).join('')}</select>
+            <input type="text" id="newAssistantSupervisor" placeholder="المشرف"><button id="addAssistantBtn">➕ إضافة</button></div>
+            <h3>📋 المعيدين</h3><table><tr><th>ID</th><th>الاسم</th><th>القسم</th><th>المشرف</th><th>تعديل</th><th>حذف</th></tr>`;
+        assistantsList.forEach(a => {
+            html += `<tr><td>${a.id}</td><td>${a.name}</td><td>${a.dept}</td><td>${a.supervisor}</td>
+            <td><button class="edit-btn" onclick="editAssistant('${a.id}')">✏️ تعديل</button></td>
+            <td><button class="delete-btn" onclick="deleteAssistantById('${a.id}')">🗑 حذف</button></td></tr>`;
+        });
+        html += `</table>`;
+        document.getElementById("adminPanelContent").innerHTML = html;
+        document.getElementById("addAssistantBtn")?.addEventListener("click", () => {
+            let id = document.getElementById("newAssistantId").value;
+            let pass = document.getElementById("newAssistantPass").value;
+            let name = document.getElementById("newAssistantName").value;
+            let dept = document.getElementById("newAssistantDept").value;
+            let sup = document.getElementById("newAssistantSupervisor").value;
+            if(addAssistant(id, pass, name, dept, sup)) { alert("تم"); renderAssistantsManagement(); }
+            else alert("موجود");
+        });
+    }
+    
+    function renderCoursesManagement() {
+        let html = `<div class="portal-card"><h3>📚 تعديل أسماء المواد الدراسية</h3>`;
+        lmsCourses.forEach(course => {
+            html += `<div style="margin-bottom:10px;"><label>المادة ${course.id}:</label>
+            <input type="text" id="courseName_${course.id}" value="${course.name}" style="width:70%;display:inline-block;">
+            <button class="small-btn" onclick="updateCourseNameById(${course.id})">💾 حفظ</button></div>`;
+        });
+        html += `</div>`;
+        document.getElementById("adminPanelContent").innerHTML = html;
+    }
+    
+    function renderLecturesManagement() {
+        let html = `<div class="portal-card"><h3>🎥 إضافة محاضرة جديدة</h3>
+            <select id="lectureCourseSelect">${lmsCourses.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select>
+            <input type="number" id="lectureWeek" placeholder="رقم الأسبوع (1-15)">
+            <input type="text" id="lectureTitle" placeholder="عنوان المحاضرة">
+            <input type="text" id="lectureVideo" placeholder="رابط فيديو المحاضرة (اختياري)">
+            <input type="text" id="lecturePdf" placeholder="رابط PDF المحاضرة (اختياري)">
+            <textarea id="lectureDesc" placeholder="وصف المحاضرة" rows="2"></textarea>
+            <button id="addLectureBtn">➕ إضافة محاضرة</button>
+            </div>
+            <h3>📋 المحاضرات الحالية</h3><table><tr><th>المادة</th><th>الأسبوع</th><th>العنوان</th><th>تعديل</th><th>حذف</th></tr>`;
+        lecturesList.forEach(l => {
+            let course = lmsCourses.find(c => c.id === l.courseId);
+            html += `<tr><td>${course?.name || l.courseId}</td><td>${l.week}</td><td>${l.title}</td>
+            <td><button class="edit-btn" onclick="editLecture(${l.id})">✏️</button></td>
+            <td><button class="delete-btn" onclick="deleteLectureById(${l.id})">🗑</button></td></tr>`;
+        });
+        html += `</table>`;
+        document.getElementById("adminPanelContent").innerHTML = html;
+        document.getElementById("addLectureBtn")?.addEventListener("click", () => {
+            let courseId = parseInt(document.getElementById("lectureCourseSelect").value);
+            let week = parseInt(document.getElementById("lectureWeek").value);
+            let title = document.getElementById("lectureTitle").value;
+            let video = document.getElementById("lectureVideo").value;
+            let pdf = document.getElementById("lecturePdf").value;
+            let desc = document.getElementById("lectureDesc").value;
+            if(title && week) {
+                addLecture(courseId, week, title, video, pdf, desc);
+                alert("تم إضافة المحاضرة");
+                renderLecturesManagement();
+            } else alert("يرجى إدخال عنوان المحاضرة ورقم الأسبوع");
+        });
+    }
+    
+    function renderSectionsManagement() {
+        let html = `<div class="portal-card"><h3>📝 إضافة سكشن جديد</h3>
+            <select id="sectionCourseSelect">${lmsCourses.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select>
+            <input type="number" id="sectionWeek" placeholder="رقم الأسبوع">
+            <input type="text" id="sectionTitle" placeholder="عنوان السكشن">
+            <textarea id="sectionContent" placeholder="محتوى السكشن" rows="2"></textarea>
+            <input type="text" id="sectionFile" placeholder="رابط ملف السكشن (اختياري)">
+            <button id="addSectionBtn">➕ إضافة سكشن</button>
+            </div>
+            <h3>📋 السكشنات الحالية</h3><table><tr><th>المادة</th><th>الأسبوع</th><th>العنوان</th><th>تعديل</th><th>حذف</th></tr>`;
+        sectionsList.forEach(s => {
+            let course = lmsCourses.find(c => c.id === s.courseId);
+            html += `<tr><td>${course?.name || s.courseId}</td><td>${s.week}</td><td>${s.title}</td>
+            <td><button class="edit-btn" onclick="editSection(${s.id})">✏️</button></td>
+            <td><button class="delete-btn" onclick="deleteSectionById(${s.id})">🗑</button></td></tr>`;
+        });
+        html += `</table>`;
+        document.getElementById("adminPanelContent").innerHTML = html;
+        document.getElementById("addSectionBtn")?.addEventListener("click", () => {
+            let courseId = parseInt(document.getElementById("sectionCourseSelect").value);
+            let week = parseInt(document.getElementById("sectionWeek").value);
+            let title = document.getElementById("sectionTitle").value;
+            let content = document.getElementById("sectionContent").value;
+            let file = document.getElementById("sectionFile").value;
+            if(title && week) {
+                addSection(courseId, week, title, content, file);
+                alert("تم إضافة السكشن");
+                renderSectionsManagement();
+            } else alert("يرجى إدخال عنوان السكشن ورقم الأسبوع");
+        });
+    }
+    
+    // دوال التعديل والحذف
+    window.updateCourseNameById = function(courseId) {
+        let newName = document.getElementById(`courseName_${courseId}`).value;
+        updateCourseName(courseId, newName);
+        alert("تم تحديث اسم المادة");
+        renderCoursesManagement();
+    };
+    
+    window.editStudent = (id) => { let s = studentsList.find(s => s.id === id); let newName = prompt("الاسم الجديد", s.name); let newLevel = prompt("الفرقة الجديدة", s.level); let newDept = prompt("القسم الجديد", s.dept); if(newName) updateStudent(id, newName, newLevel, newDept); renderStudentsManagement(); };
+    window.editDoctor = (id) => { let d = doctorsList.find(d => d.id === id); let newName = prompt("الاسم الجديد", d.name); let newDept = prompt("القسم الجديد", d.dept); let newPass = prompt("كلمة المرور الجديدة", d.password); if(newName) updateDoctor(id, newName, newDept, newPass); renderDoctorsManagement(); };
+    window.editAssistant = (id) => { let a = assistantsList.find(a => a.id === id); let newName = prompt("الاسم الجديد", a.name); let newDept = prompt("القسم الجديد", a.dept); let newSup = prompt("المشرف الجديد", a.supervisor); let newPass = prompt("كلمة المرور الجديدة", a.password); if(newName) updateAssistant(id, newName, newDept, newSup, newPass); renderAssistantsManagement(); };
+    window.editLecture = (id) => { let l = lecturesList.find(l => l.id === id); let newTitle = prompt("العنوان الجديد", l.title); let newDesc = prompt("الوصف الجديد", l.description); if(newTitle) updateLecture(id, newTitle, l.videoUrl, l.pdfUrl, newDesc); renderLecturesManagement(); };
+    window.editSection = (id) => { let s = sectionsList.find(s => s.id === id); let newTitle = prompt("العنوان الجديد", s.title); let newContent = prompt("المحتوى الجديد", s.content); if(newTitle) updateSection(id, newTitle, newContent, s.fileUrl); renderSectionsManagement(); };
+    
+    window.deleteStudentById = (id) => { deleteStudent(id); renderStudentsManagement(); };
+    window.deleteDoctorById = (id) => { deleteDoctor(id); renderDoctorsManagement(); };
+    window.deleteAssistantById = (id) => { deleteAssistant(id); renderAssistantsManagement(); };
+    window.deleteLectureById = (id) => { deleteLecture(id); renderLecturesManagement(); };
+    window.deleteSectionById = (id) => { deleteSection(id); renderSectionsManagement(); };
+    
+    // بدء التشغيل
+    loadFromLocalStorage();
+    if(studentsList.length === 0) initData();
+    showLoginScreen();
+</script>
+</body>
+</html>
